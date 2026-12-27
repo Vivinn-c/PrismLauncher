@@ -1,9 +1,12 @@
 diff --git a/launcher/ui/pages/global/AccountListPage.cpp b/launcher/ui/pages/global/AccountListPage.cpp
+index 270ad977c..14b96de6a 100644
 --- a/launcher/ui/pages/global/AccountListPage.cpp
 +++ b/launcher/ui/pages/global/AccountListPage.cpp
-@@ -141,11 +141,3 @@
+@@ -139,15 +139,6 @@ void AccountListPage::on_actionAddMicrosoft_triggered()
+ }
+ 
  void AccountListPage::on_actionAddOffline_triggered()
- {
+-{
 -    if (!m_accounts->anyAccountIsValid()) {
 -        QMessageBox::warning(this, tr("Error"),
 -                             tr("You must add a Microsoft account that owns Minecraft before you can add an offline account."
@@ -13,3 +16,5 @@ diff --git a/launcher/ui/pages/global/AccountListPage.cpp b/launcher/ui/pages/gl
 -    }
 -
      ChooseOfflineNameDialog dialog(tr("Please enter your desired username to add your offline account."), this);
+     if (dialog.exec() != QDialog::Accepted) {
+         return;
