@@ -1,0 +1,74 @@
+name: Windows Release Build
+
+on:
+  push:
+    paths:
+      - "patch/ok-offline.patch"
+      - ".github/workflows/windows-release.yml"
+  pull_request:
+    paths:
+      - "patch/ok-offline.patch"
+      - ".github/workflows/windows-release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Windows Release
+    runs-on: windows-2022
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          submodules: true
+
+      - name: Apply patch
+        shell: bash
+        run: |
+          if [[ ! -f patch/ok-offline.patch ]]; then
+            echo "::error::patch/ok-offline.patch was not found"
+            exit 1
+          fi
+
+          if git apply --check patch/ok-offline.patch; then
+            git apply patch/ok-offline.patch
+          elif git apply --reverse --check patch/ok-offline.patch; then
+            echo "Patch changes are already present; skipping application."
+          else
+            echo "::error::Patch cannot be applied to this source tree"
+            exit 1
+          fi
+
+      - name: Setup dependencies
+        uses: ./.github/actions/setup-dependencies
+        with:
+          build-type: Release
+          artifact-name: Windows-MSVC
+          vcvars-arch: amd64
+          qt-version: 6.11.2
+
+      - name: Configure
+        shell: bash
+        run: |
+          cmake --preset default \
+            -D VCPKG_HOST_TRIPLET="$VCPKG_TRIPLET" \
+            -D VCPKG_TARGET_TRIPLET="$VCPKG_TRIPLET"
+
+      - name: Build Release
+        run: cmake --build --preset default --config Release
+
+      - name: Run tests
+        run: ctest --preset default --build-config Release
+
+      - name: Install build
+        run: cmake --install build --config Release --prefix install
+
+      - name: Upload Windows Release
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: PrismLauncher-Windows-Release
+          path: install/**
+          if-no-files-found: error
